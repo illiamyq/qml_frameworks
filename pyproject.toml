@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qml-benchmarks"
+version = "0.1.0"
+description = "Comparison of QML frameworks (Qiskit ML, PennyLane, TensorCircuit-NG / TFQ) on small-data medical diagnosis"
+requires-python = ">=3.12,<3.13"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
