@@ -1,0 +1,9 @@
+# TensorFlow Quantum: tylko Linux x86_64 (brak paczek dla Windows/macOS), Python 3.10-3.12.
+# Instalacja w OSOBNYM venv: przypina tensorflow 2.18, cirq 1.5, sympy 1.14 i
+# contourpy<=1.3.2, co koliduje z głównym środowiskiem (tensorflow 2.22,
+# contourpy 1.4 z matplotlib).
+#   python3.12 -m venv .venv-tfq && .venv-tfq/bin/pip install -r requirements-tfq.txt
+tensorflow-quantum[and-tensorflow]==0.7.6
+scikit-learn==1.9.1
+pandas
+pytest==9.1.1

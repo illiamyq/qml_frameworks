@@ -14,6 +14,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
 
       - name: Install dependencies
         run: |
@@ -22,3 +23,27 @@ jobs:
 
       - name: Run tests
         run: python -m pytest -q
+
+  # TensorFlow Quantum przypina wersje kolidujące z głównym środowiskiem,
+  # więc jest testowany w osobnym jobie / środowisku (tylko Linux).
+  test-tfq:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install TFQ environment
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-tfq.txt
+
+      - name: TFQ smoke test
+        run: |
+          python samples/sample_tfq.py
+          python -m pytest -q tests/test_third_framework.py -k tfq
