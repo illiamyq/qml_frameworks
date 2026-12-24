@@ -1,0 +1,9 @@
+{
+  "name": "timing_vqc",
+  "models": [["qiskit", "vqc"], ["pennylane", "vqc"], ["tensorcircuit", "vqc"]],
+  "n_qubits": [2, 4, 6, 8],
+  "n_layers": [2],
+  "train_size": [20],
+  "seeds": [0, 1, 2],
+  "steps": 5
+}

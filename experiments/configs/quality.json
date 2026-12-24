@@ -1,0 +1,14 @@
+{
+  "name": "quality",
+  "models": [
+    ["tensorcircuit", "vqc"], ["tensorcircuit", "kernel"],
+    ["sklearn", "logreg"], ["sklearn", "svm_rbf"], ["sklearn", "mlp"]
+  ],
+  "n_qubits": [4, 6, 8],
+  "n_layers": [1, 2, 4],
+  "train_size": [20, 50, 100, 200, 426],
+  "seeds": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  "steps": 100,
+  "lr": 0.1,
+  "readout": "last"
+}
