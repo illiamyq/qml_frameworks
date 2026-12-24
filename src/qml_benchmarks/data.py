@@ -7,7 +7,7 @@ Kroki: stratyfikowany podział train/test -> StandardScaler -> PCA(n_qubits)
 from dataclasses import dataclass
 
 import numpy as np
-from sklearn.datasets import load_breast_cancer
+from sklearn.datasets import load_breast_cancer, make_moons
 from sklearn.decomposition import PCA
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import MinMaxScaler, StandardScaler
@@ -21,7 +21,7 @@ class PreparedData:
     X_test: np.ndarray
     y_train: np.ndarray
     y_test: np.ndarray
-    pca: PCA
+    pca: PCA | None
     feature_names: list
     target_names: list
 
@@ -69,4 +69,22 @@ def prepare_data(n_qubits=4, test_size=0.25, train_size=None, seed=42):
         pca=pca,
         feature_names=feature_names,
         target_names=target_names,
+    )
+
+
+def prepare_moons(train_size=100, test_size=200, noise=0.15, seed=42):
+    """Syntetyczny zbiór make_moons (2 cechy) przeskalowany do [0, pi]; Eksperyment A."""
+    X, y = make_moons(n_samples=train_size + test_size, noise=noise, random_state=seed)
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y, train_size=train_size, stratify=y, random_state=seed
+    )
+    minmax = MinMaxScaler(feature_range=FEATURE_RANGE).fit(X_train)
+    return PreparedData(
+        X_train=np.clip(minmax.transform(X_train), *FEATURE_RANGE),
+        X_test=np.clip(minmax.transform(X_test), *FEATURE_RANGE),
+        y_train=y_train,
+        y_test=y_test,
+        pca=None,
+        feature_names=["x0", "x1"],
+        target_names=["moon 0", "moon 1"],
     )

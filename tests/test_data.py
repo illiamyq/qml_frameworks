@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from qml_benchmarks.data import load_raw, prepare_data
+from qml_benchmarks.data import load_raw, prepare_data, prepare_moons
 
 
 def test_raw_dataset_shape():
@@ -34,3 +34,11 @@ def test_stratified_and_subsampled():
     overall = np.mean(load_raw()[1])
     assert abs(np.mean(small.y_train) - overall) < 0.05
     assert abs(np.mean(full.y_test) - overall) < 0.05
+
+
+def test_moons():
+    a, b = prepare_moons(train_size=40, seed=1), prepare_moons(train_size=40, seed=1)
+    assert a.X_train.shape == (40, 2) and a.X_test.shape == (200, 2)
+    assert np.array_equal(a.X_train, b.X_train)
+    for A in (a.X_train, a.X_test):
+        assert A.min() >= 0.0 and A.max() <= np.pi

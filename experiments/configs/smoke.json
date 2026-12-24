@@ -1,0 +1,9 @@
+{
+  "name": "smoke",
+  "models": [["sklearn", "logreg"], ["pennylane", "vqc"], ["pennylane", "kernel"]],
+  "n_qubits": [2],
+  "n_layers": [1],
+  "train_size": [20],
+  "seeds": [0, 1],
+  "steps": 3
+}
