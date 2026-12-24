@@ -3,6 +3,7 @@
 Gradient: backpropagation przez symulator default.qubit (autograd), próbki przez broadcasting.
 """
 
+import numpy as np
 import pennylane as qml
 from pennylane import numpy as pnp
 
@@ -10,9 +11,14 @@ from ..spec import EPS
 from .base import BaseKernelSVC, BaseVQC, fidelity
 
 
-def feature_map(X, n_qubits):
+def feature_map(X, n_qubits, kind="ry"):
     for i in range(n_qubits):
         qml.RY(X[:, i], wires=i)
+    if kind == "entangled":
+        for i in range(n_qubits - 1):
+            qml.CNOT(wires=[i, i + 1])
+        for i in range(n_qubits - 1):
+            qml.RZ(X[:, i] * X[:, i + 1] / np.pi, wires=i + 1)
 
 
 class PennyLaneVQC(BaseVQC):
@@ -21,7 +27,7 @@ class PennyLaneVQC(BaseVQC):
 
         @qml.qnode(qml.device("default.qubit", wires=spec.n_qubits), diff_method="backprop")
         def circuit(X, theta):
-            feature_map(X, spec.n_qubits)
+            feature_map(X, spec.n_qubits, spec.feature_map)
             for layer in range(spec.n_layers):
                 for i in range(spec.n_qubits):
                     qml.RY(theta[layer, i, 0], wires=i)
@@ -50,11 +56,11 @@ class PennyLaneVQC(BaseVQC):
 
 class PennyLaneKernelSVC(BaseKernelSVC):
     def _build(self):
-        n = self.n_qubits
+        n, kind = self.n_qubits, self.feature_map
 
         @qml.qnode(qml.device("default.qubit", wires=n))
         def state(X):
-            feature_map(X, n)
+            feature_map(X, n, kind)
             return qml.state()
 
         self._state = state

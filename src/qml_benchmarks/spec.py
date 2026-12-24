@@ -1,6 +1,8 @@
 """Wspólna specyfikacja obwodu i treningu, identyczna we wszystkich frameworkach.
 
-Obwód: RY(x_i) na kubicie i, potem n_layers warstw [RY, RZ na każdym kubicie +
+Mapa cech `ry`: RY(x_i) na kubicie i. Mapa `entangled`: dodatkowo drabinka CNOT
+i RZ(x_i * x_{i+1} / pi) na kubicie i+1.
+Obwód: mapa cech, potem n_layers warstw [RY, RZ na każdym kubicie +
 drabinka CNOT 0->1->...->n-1]. Parametry w kolejności (warstwa, kubit, [RY, RZ]).
 Wyjście: średnia <Z> po kubitach odczytu, p(klasa 1) = (1 - <Z>) / 2.
 Strata: BCE, optymalizator: Adam na pełnym zbiorze.
@@ -12,6 +14,12 @@ import numpy as np
 
 EPS = 1e-7
 READOUTS = ("first", "last", "mean")
+FEATURE_MAPS = ("ry", "entangled")
+
+
+def check_feature_map(name):
+    if name not in FEATURE_MAPS:
+        raise ValueError(f"Nieznana mapa cech: {name!r}, dostępne: {FEATURE_MAPS}")
 
 
 @dataclass(frozen=True)
@@ -19,10 +27,12 @@ class CircuitSpec:
     n_qubits: int = 4
     n_layers: int = 2
     readout: str = "last"
+    feature_map: str = "ry"
 
     def __post_init__(self):
         if self.readout not in READOUTS:
             raise ValueError(f"Nieznany odczyt: {self.readout!r}, dostępne: {READOUTS}")
+        check_feature_map(self.feature_map)
 
     @property
     def shape(self):

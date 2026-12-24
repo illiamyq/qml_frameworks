@@ -42,6 +42,7 @@ def expand(config):
                 "steps": config.get("steps", 100) if vqc else 0,
                 "lr": config.get("lr", 0.1) if vqc else 0.0,
                 "readout": config.get("readout", "last") if vqc else "",
+                "feature_map": config.get("feature_map", "ry"),
             })
     return runs
 
@@ -70,9 +71,9 @@ def build_model(run):
         return make_baseline(run["model"], run["seed"])
     cls = get_model_class(run["framework"], run["model"])
     if run["model"] == "kernel":
-        return cls(run["n_qubits"])
+        return cls(run["n_qubits"], run["feature_map"])
     return cls(
-        CircuitSpec(run["n_qubits"], run["n_layers"], run["readout"]),
+        CircuitSpec(run["n_qubits"], run["n_layers"], run["readout"], run["feature_map"]),
         TrainConfig(run["lr"], run["steps"]),
         run["seed"],
     )

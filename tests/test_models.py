@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from qml_benchmarks.models import get_model_class
-from qml_benchmarks.spec import READOUTS, Adam, CircuitSpec, TrainConfig
+from qml_benchmarks.spec import FEATURE_MAPS, READOUTS, Adam, CircuitSpec, TrainConfig
 
 FRAMEWORKS = {"qiskit": "qiskit_machine_learning", "pennylane": "pennylane",
               "tensorcircuit": "tensorcircuit", "tfq": "tensorflow_quantum"}
@@ -25,7 +25,7 @@ def toy():
     return X, np.array([0, 1, 0, 1, 1, 0])
 
 
-def reference_state(x, theta):
+def reference_state(x, theta, kind="ry"):
     """Niezależny symulator NumPy, kubit 0 = najbardziej znaczący."""
     n = len(x)
     ry = lambda a: np.array([[np.cos(a / 2), -np.sin(a / 2)], [np.sin(a / 2), np.cos(a / 2)]])
@@ -45,6 +45,11 @@ def reference_state(x, theta):
     psi[(0,) * n] = 1
     for i in range(n):
         psi = one(psi, ry(x[i]), i)
+    if kind == "entangled":
+        for i in range(n - 1):
+            psi = cnot(psi, i)
+        for i in range(n - 1):
+            psi = one(psi, rz(x[i] * x[i + 1] / np.pi), i + 1)
     for layer in theta:
         for i in range(n):
             psi = one(one(psi, ry(layer[i, 0]), i), rz(layer[i, 1]), i)
@@ -53,10 +58,10 @@ def reference_state(x, theta):
     return psi
 
 
-def reference_expectation(X, theta, qubits):
+def reference_expectation(X, theta, qubits, kind="ry"):
     out = []
     for x in X:
-        prob = np.abs(reference_state(x, theta)) ** 2
+        prob = np.abs(reference_state(x, theta, kind)) ** 2
         z = [np.moveaxis(prob, q, 0)[0].sum() - np.moveaxis(prob, q, 0)[1].sum() for q in qubits]
         out.append(np.mean(z))
     return np.array(out)
@@ -109,6 +114,19 @@ def test_kernel_matches_product_formula(framework, toy):
     assert np.array_equal(model.predict(X), model.svc_.predict(model.kernel(X, X)))
 
 
+def test_entangled_feature_map_matches_reference(framework, toy):
+    X, _ = toy
+    spec = CircuitSpec(3, 1, "last", "entangled")
+    theta = spec.init_params(3)
+    vqc = get_model_class(framework, "vqc")(spec)
+    want = reference_expectation(X, theta, spec.readout_qubits, "entangled")
+    assert np.allclose(vqc.expectation(X, theta), want, atol=tolerance(framework))
+    S = np.array([reference_state(x, [], "entangled").ravel() for x in X])
+    kernel = get_model_class(framework, "kernel")(3, "entangled").kernel(X, X)
+    assert np.allclose(kernel, np.abs(S.conj() @ S.T) ** 2, atol=tolerance(framework))
+    assert not np.allclose(kernel, get_model_class(framework, "kernel")(3).kernel(X, X), atol=1e-2)
+
+
 def test_readout_first_ignores_later_features():
     spec, X = CircuitSpec(4, 2, "first"), np.full((1, 4), 0.7)
     theta = spec.init_params(0)
@@ -129,5 +147,8 @@ def test_adam_minimizes_quadratic():
 def test_unknown_names():
     with pytest.raises(ValueError):
         CircuitSpec(readout="middle")
+    with pytest.raises(ValueError):
+        CircuitSpec(feature_map="zz")
+    assert set(FEATURE_MAPS) == {"ry", "entangled"}
     with pytest.raises(ValueError):
         get_model_class("braket", "vqc")

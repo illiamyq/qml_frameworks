@@ -14,16 +14,21 @@ from ..spec import EPS
 from .base import BaseKernelSVC, BaseVQC
 
 
-def feature_map(n_qubits):
+def feature_map(n_qubits, kind="ry"):
     x = ParameterVector("x", n_qubits)
     qc = QuantumCircuit(n_qubits)
     for i in range(n_qubits):
         qc.ry(x[i], i)
+    if kind == "entangled":
+        for i in range(n_qubits - 1):
+            qc.cx(i, i + 1)
+        for i in range(n_qubits - 1):
+            qc.rz(x[i] * x[i + 1] / np.pi, i + 1)
     return qc, x
 
 
 def vqc_circuit(spec):
-    qc, x = feature_map(spec.n_qubits)
+    qc, x = feature_map(spec.n_qubits, spec.feature_map)
     w = ParameterVector("w", spec.n_params)
     angles = iter(w)
     for _ in range(spec.n_layers):
@@ -59,7 +64,8 @@ class QiskitVQC(BaseVQC):
 
 class QiskitKernelSVC(BaseKernelSVC):
     def _build(self):
-        self.qkernel = FidelityStatevectorKernel(feature_map=feature_map(self.n_qubits)[0], enforce_psd=False)
+        qc, _ = feature_map(self.n_qubits, self.feature_map)
+        self.qkernel = FidelityStatevectorKernel(feature_map=qc, enforce_psd=False)
 
     def kernel(self, A, B):
         return self.qkernel.evaluate(A, B)

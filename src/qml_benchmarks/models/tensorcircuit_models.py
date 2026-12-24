@@ -8,6 +8,7 @@ a obwód nie ma sterowania zależnego od danych.
 
 from functools import lru_cache
 
+import numpy as np
 import tensorcircuit as tc
 import tensorflow as tf
 
@@ -22,10 +23,15 @@ def compile_graph(fn):
     return tf.function(fn, autograph=False)
 
 
-def feature_map(x, n_qubits):
+def feature_map(x, n_qubits, kind="ry"):
     c = tc.Circuit(n_qubits)
     for i in range(n_qubits):
         c.ry(i, theta=x[i])
+    if kind == "entangled":
+        for i in range(n_qubits - 1):
+            c.cnot(i, i + 1)
+        for i in range(n_qubits - 1):
+            c.rz(i + 1, theta=x[i] * x[i + 1] / np.pi)
     return c
 
 
@@ -34,7 +40,7 @@ def compiled_vqc(spec):
     """Skompilowane <Z> oraz strata z gradientem, wspólne dla modeli o tej samej specyfikacji."""
 
     def circuit(x, theta):
-        c = feature_map(x, spec.n_qubits)
+        c = feature_map(x, spec.n_qubits, spec.feature_map)
         for layer in range(spec.n_layers):
             for i in range(spec.n_qubits):
                 c.ry(i, theta=theta[layer, i, 0])
@@ -53,8 +59,8 @@ def compiled_vqc(spec):
 
 
 @lru_cache(maxsize=None)
-def compiled_states(n_qubits):
-    return compile_graph(K.vmap(lambda x: feature_map(x, n_qubits).state(), vectorized_argnums=0))
+def compiled_states(n_qubits, kind):
+    return compile_graph(K.vmap(lambda x: feature_map(x, n_qubits, kind).state(), vectorized_argnums=0))
 
 
 class TensorCircuitVQC(BaseVQC):
@@ -71,7 +77,7 @@ class TensorCircuitVQC(BaseVQC):
 
 class TensorCircuitKernelSVC(BaseKernelSVC):
     def _build(self):
-        self._states = compiled_states(self.n_qubits)
+        self._states = compiled_states(self.n_qubits, self.feature_map)
 
     def kernel(self, A, B):
         return fidelity(self._states(tf.constant(A)).numpy(), self._states(tf.constant(B)).numpy())

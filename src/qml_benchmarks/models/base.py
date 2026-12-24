@@ -3,7 +3,7 @@
 import numpy as np
 from sklearn.svm import SVC
 
-from ..spec import Adam, CircuitSpec, TrainConfig
+from ..spec import Adam, CircuitSpec, TrainConfig, check_feature_map
 
 
 class BaseVQC:
@@ -52,8 +52,9 @@ class BaseVQC:
 class BaseKernelSVC:
     """SVM na kernelu fidelity k(a, b) = |<psi(a)|psi(b)>|^2; framework dostarcza `kernel`."""
 
-    def __init__(self, n_qubits=4, C=1.0):
-        self.n_qubits, self.C = n_qubits, C
+    def __init__(self, n_qubits=4, feature_map="ry", C=1.0):
+        check_feature_map(feature_map)
+        self.n_qubits, self.feature_map, self.C = n_qubits, feature_map, C
         self._build()
 
     def _build(self):
